@@ -1,42 +1,26 @@
 # robots.txt — altamiratravel.com
-# Actualizado: 2026-09-01
+# Actualizado: 2026-12-03
+#
+# Las URLs del sitio son sin extensión (Netlify Pretty URLs): /entrega, no
+# /entrega.html. Las reglas usan prefijos sin extensión, que cubren ambas formas.
+#
+# Las páginas de pago (/pago, /pago-exitoso, /pago-cancelado) NO se bloquean
+# aquí a propósito: llevan <meta name="robots" content="noindex"> y el robot
+# tiene que poder leer la página para ver ese noindex.
 
 # ——————————————————————————————————————————
-# TODOS LOS ROBOTS
+# TODOS LOS ROBOTS (incluye Googlebot y Bingbot)
 # ——————————————————————————————————————————
 User-agent: *
 Allow: /
-
-# Directorios de contenido público (explícito para nuevos crawlers)
-Allow: /ciudades/
-Allow: /programas/
-Allow: /diario/
-Allow: /blog/
 
 # Panel de administración CMS (Sveltia)
 Disallow: /admin/
 
 # Páginas internas / utilidades (sin valor SEO)
-Disallow: /preview-logo.html
-Disallow: /tarjeta-presentacion.html
-Disallow: /entrega.html
-
-# Flujo de pago (páginas transaccionales, no indexar)
-Disallow: /pago.html
-Disallow: /pago-exitoso.html
-Disallow: /pago-cancelado.html
-
-# ——————————————————————————————————————————
-# GOOGLEBOT — sin restricciones adicionales
-# ——————————————————————————————————————————
-User-agent: Googlebot
-Allow: /
-
-# ——————————————————————————————————————————
-# BINGBOT — sin restricciones adicionales
-# ——————————————————————————————————————————
-User-agent: Bingbot
-Allow: /
+Disallow: /preview-logo
+Disallow: /tarjeta-presentacion
+Disallow: /entrega
 
 # ——————————————————————————————————————————
 # BOTS DE IA — PERMITIR indexación para búsqueda y respuestas generativas (GEO)
@@ -48,17 +32,16 @@ User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
 User-agent: GPTBot
 User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: anthropic-ai
 User-agent: PerplexityBot
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin/
-Disallow: /preview-logo.html
-Disallow: /tarjeta-presentacion.html
-Disallow: /entrega.html
-Disallow: /pago.html
-Disallow: /pago-exitoso.html
-Disallow: /pago-cancelado.html
+Disallow: /preview-logo
+Disallow: /tarjeta-presentacion
+Disallow: /entrega
 
 # ——————————————————————————————————————————
 # SITEMAP
