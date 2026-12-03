@@ -730,8 +730,7 @@ function drawEditorialLogistics(doc, data, hotelImages = []) {
 
 function drawLogistics(doc, data) {
   const T = doc.T;
-  contentPage(doc, T.logistics, T.allUnderControl);
-  let y = 142;
+  let y = contentPage(doc, null, null);
   if (data.flights?.length) {
     sectionLabel(doc, T.flights, y); y += 18;
     doc.fillColor(COLORS.soft).font('Helvetica-Oblique').fontSize(8).text(T.localTimes, M, y, { width: W - M * 2 });
@@ -744,7 +743,7 @@ function drawLogistics(doc, data) {
       doc.font('Helvetica').fontSize(8.6);
       const detailsH = points.reduce((sum, part) => sum + doc.heightOfString(part, { width: CW - 58, lineGap: 2 }) + 5, 0);
       const cardH = 20 + 34 + 52 + (points.length ? 26 + detailsH : 0) + 12;
-      if (y + cardH > 735) { y = contentPage(doc, T.logistics, T.flights); }
+      if (y + cardH > 735) { y = contentPage(doc, null, null); }
       doc.fillColor(COLORS.cream).roundedRect(M, y, CW, cardH, 6).fill();
       doc.fillColor(COLORS.terraDeep).font('Helvetica-Bold').fontSize(7.5).text(label, M + 18, y + 16, { characterSpacing: 1.4 });
       const carrier = [flight.airline, flight.number].filter(Boolean).join('  ');
@@ -781,7 +780,7 @@ function drawLogistics(doc, data) {
   if (data.hotels?.length) {
     sectionLabel(doc, T.accommodation, y); y += 22;
     data.hotels.forEach((hotel, index) => {
-      if (y > 665) { contentPage(doc, T.logistics, T.accommodation); y = 142; }
+      if (y > 665) { y = contentPage(doc, null, null); sectionLabel(doc, T.accommodation, y); y += 22; }
       doc.strokeColor(COLORS.line).roundedRect(M, y, W - M * 2, 74, 5).stroke();
       doc.fillColor(COLORS.ink).font('Times-Roman').fontSize(17).text(hotel.name || T.hotelTbd, M + 15, y + 13);
       doc.fillColor(COLORS.soft).font('Helvetica').fontSize(8.5).text([hotel.city, hotel.room, hotel.meals].filter(Boolean).join('  /  '), M + 15, y + 40, { width: 470 });
@@ -981,6 +980,8 @@ function contentPage(doc, kicker, title) {
   doc.fillColor(COLORS.paper).rect(0, 0, W, H).fill();
   drawBrandLockup(doc, false, M, 23, .82);
   doc.strokeColor(COLORS.line).lineWidth(.7).moveTo(M, 68).lineTo(W - M, 68).stroke();
+  // Pages without kicker/title (flights and lodging) start their content right under the header rule.
+  if (!kicker && !title) return 100;
   doc.fillColor(COLORS.terraDeep).font('Helvetica-Bold').fontSize(7.5).text(kicker, M, 84, { characterSpacing: 1.4 });
   doc.fillColor(COLORS.ink).font('Times-Roman').fontSize(31);
   const titleHeight = doc.heightOfString(title, { width: W - M * 2, lineGap: -2 });
