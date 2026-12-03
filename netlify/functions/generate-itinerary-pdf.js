@@ -925,6 +925,9 @@ function drawPaymentPlan(doc, T, items, x, y, width) {
   return y;
 }
 
+// Optional-activity prices default to USD ($ is prepended) unless the value already carries a currency symbol (e.g. "€92").
+function optMoney(value) { const v = String(value ?? '').trim(); return /^[€£$]/.test(v) ? v : `$${v}`; }
+
 function drawOptionalActivities(doc, T, items, x, y, width, note) {
   const hasChild = items.some(item => item.child !== undefined && item.child !== null && String(item.child) !== '');
   sectionLabel(doc, T.optionalActivities, y);
@@ -961,10 +964,10 @@ function drawOptionalActivities(doc, T, items, x, y, width, note) {
       doc.fillColor(COLORS.soft).font('Helvetica').fontSize(8.3).text(item.name || '', x + colCity + 4, y + 9, { width: colActivity - 8, height: 14, ellipsis: true });
     }
     if (hasChild) {
-      doc.fillColor(COLORS.terra).font('Helvetica-Bold').fontSize(9).text(`$${item.adult}`, adultX, y + 8, { width: colPrice - 8, align: 'right' });
-      doc.fillColor(COLORS.terra).font('Helvetica-Bold').fontSize(9).text(item.child !== undefined && String(item.child) !== '' ? `$${item.child}` : '-', childX, y + 8, { width: colPrice - 18, align: 'right' });
+      doc.fillColor(COLORS.terra).font('Helvetica-Bold').fontSize(9).text(optMoney(item.adult), adultX, y + 8, { width: colPrice - 8, align: 'right' });
+      doc.fillColor(COLORS.terra).font('Helvetica-Bold').fontSize(9).text(item.child !== undefined && String(item.child) !== '' ? optMoney(item.child) : '-', childX, y + 8, { width: colPrice - 18, align: 'right' });
     } else {
-      doc.fillColor(COLORS.terra).font('Helvetica-Bold').fontSize(10).text(`$${item.adult}`, adultX - 10, y + 8, { width: colPrice + 6 - 18, align: 'right' });
+      doc.fillColor(COLORS.terra).font('Helvetica-Bold').fontSize(10).text(optMoney(item.adult), adultX - 10, y + 8, { width: colPrice + 6 - 18, align: 'right' });
     }
     y += rowH + 5;
   });
