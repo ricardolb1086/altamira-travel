@@ -811,10 +811,22 @@ function drawClosing(doc, data) {
   const price = Number(data.pricing?.price || 0);
   const airfare = Number(data.pricing?.airfare || 0);
   const total = price + airfare;
-  if (price || airfare) {
-    doc.fillColor(COLORS.ink).roundedRect(M, y, W - M * 2, airfare ? 92 : 104, 6).fill();
-    const currency = data.pricing.currency || 'USD';
-    if (airfare) {
+  // Optional price-per-hotel-category box: pricing.tiers = [{ label: '4 estrellas', price: 1320 }, ...] (2 to 4 entries).
+  const tiers = (data.pricing?.tiers || []).filter((t) => t && Number(t.price)).slice(0, 4);
+  const hasTiers = tiers.length >= 2;
+  if (price || airfare || hasTiers) {
+    doc.fillColor(COLORS.ink).roundedRect(M, y, W - M * 2, airfare && !hasTiers ? 92 : 104, 6).fill();
+    const currency = data.pricing?.currency || 'USD';
+    if (hasTiers) {
+      doc.fillColor('#D8CBBB').font('Helvetica-Bold').fontSize(8.6).text(data.pricing?.priceLabel || T.priceDoubleRoom, M + 22, y + 18, { width: W - M * 2 - 44, characterSpacing: 1.3 });
+      const colW = (W - M * 2 - 44) / tiers.length;
+      tiers.forEach((tier, index) => {
+        const x = M + 22 + index * colW;
+        if (index > 0) doc.strokeColor('#4C443B').lineWidth(.8).moveTo(x - 12, y + 46).lineTo(x - 12, y + 88).stroke();
+        doc.fillColor('#D8CBBB').font('Helvetica-Bold').fontSize(6.5).text(String(tier.label || '').toUpperCase(), x, y + 48, { width: colW - 24, characterSpacing: 1 });
+        doc.fillColor(COLORS.terra).font('Times-Roman').fontSize(tiers.length > 3 ? 20 : 25).text(`${currency} ${fmtMoney(Number(tier.price))}`, x, y + 62, { width: colW - 20 });
+      });
+    } else if (airfare) {
       const priceColumns = [
         [T.programPerPerson, price],
         [T.flightsPerPerson, airfare],
@@ -831,7 +843,7 @@ function drawClosing(doc, data) {
       doc.fillColor(COLORS.terra).font('Times-Roman').fontSize(44).text(`${currency} ${fmtMoney(price)}`, M + 22, y + 42, { width: 300 });
       if (data.pricing.deposit) doc.fillColor(COLORS.white).font('Helvetica').fontSize(10).text(`${T.reserveWith} ${data.pricing.deposit}`, 320, y + 62, { width: 220, align: 'right' });
     }
-    y += airfare ? 120 : 132;
+    y += airfare && !hasTiers ? 120 : 132;
   }
   const includes = splitLines(data.details?.includes);
   const excludes = splitLines(data.details?.excludes);
