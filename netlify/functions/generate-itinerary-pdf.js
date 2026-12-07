@@ -57,9 +57,15 @@ const STRINGS = {
     hotelTbd: 'Hotel por confirmar',
     proposalDetails: 'DETALLES DE LA PROPUESTA',
     servicesInvestment: 'Servicios e inversión',
-    programPerPerson: 'PROGRAMA POR PERSONA',
-    flightsPerPerson: 'VUELOS POR PERSONA',
-    totalEstimated: 'TOTAL ESTIMADO',
+    priceAndPayment: 'Precio y forma de pago',
+    whatsIncluded: 'Qué incluye tu viaje',
+    rowProgram: 'Programa',
+    programDetail: 'Por persona en habitación doble',
+    rowFlights: 'Vuelos internacionales, ida y vuelta',
+    totalPerPerson: 'TOTAL POR PERSONA',
+    colAmount: 'MONTO',
+    flightNoticeTitle: 'IMPORTANTE SOBRE EL PRECIO DE LOS VUELOS',
+    flightNotice: 'El precio de los vuelos es lo único condicional de esta propuesta. Puede cambiar en cualquier momento mientras los boletos no estén confirmados y emitidos, ya que las aerolíneas tienen el control absoluto de las tarifas aéreas.',
     investmentPerPerson: 'INVERSIÓN POR PERSONA',
     priceDoubleRoom: 'PRECIO POR PERSONA EN HABITACIÓN DOBLE',
     colPricePerPerson: 'PRECIO POR PERSONA',
@@ -127,9 +133,15 @@ const STRINGS = {
     hotelTbd: 'Hotel to be confirmed',
     proposalDetails: 'PROPOSAL DETAILS',
     servicesInvestment: 'Services and investment',
-    programPerPerson: 'PROGRAM PER PERSON',
-    flightsPerPerson: 'FLIGHTS PER PERSON',
-    totalEstimated: 'TOTAL ESTIMATED',
+    priceAndPayment: 'Price and payment',
+    whatsIncluded: "What's included",
+    rowProgram: 'Program',
+    programDetail: 'Per person in a double room',
+    rowFlights: 'Round-trip international flights',
+    totalPerPerson: 'TOTAL PER PERSON',
+    colAmount: 'AMOUNT',
+    flightNoticeTitle: 'IMPORTANT: ABOUT THE FLIGHT PRICE',
+    flightNotice: 'Airfare is the only conditional item in this proposal. It may change at any time until the tickets are confirmed and issued, as airlines have full control over airfares.',
     investmentPerPerson: 'INVESTMENT PER PERSON',
     priceDoubleRoom: 'PRICE PER PERSON, DOUBLE ROOM',
     colPricePerPerson: 'PRICE PER PERSON',
@@ -806,16 +818,22 @@ function fmtMoney(n) {
 
 function drawClosing(doc, data) {
   const T = doc.T;
-  contentPage(doc, T.proposalDetails, T.servicesInvestment);
-  let y = 137;
   const price = Number(data.pricing?.price || 0);
   const airfare = Number(data.pricing?.airfare || 0);
-  const total = price + airfare;
   // Optional price-per-hotel-category box: pricing.tiers = [{ label: '4 estrellas', price: 1320 }, ...] (2 to 4 entries).
   const tiers = (data.pricing?.tiers || []).filter((t) => t && Number(t.price)).slice(0, 4);
   const hasTiers = tiers.length >= 2;
-  if (price || airfare || hasTiers) {
-    doc.fillColor(COLORS.ink).roundedRect(M, y, W - M * 2, airfare && !hasTiers ? 92 : 104, 6).fill();
+  // With a separate airfare, price, payments and the airfare notice get a page of their own.
+  const ownPricePage = airfare > 0 && !hasTiers;
+  let y = 137;
+  if (ownPricePage) {
+    drawInvestmentPage(doc, data, price, airfare);
+    y = Math.max(152, contentPage(doc, T.proposalDetails, T.whatsIncluded));
+  } else {
+    contentPage(doc, T.proposalDetails, T.servicesInvestment);
+  }
+  if (!ownPricePage && (price || hasTiers)) {
+    doc.fillColor(COLORS.ink).roundedRect(M, y, W - M * 2, 104, 6).fill();
     const currency = data.pricing?.currency || 'USD';
     if (hasTiers) {
       doc.fillColor('#D8CBBB').font('Helvetica-Bold').fontSize(8.6).text(data.pricing?.priceLabel || T.priceDoubleRoom, M + 22, y + 18, { width: W - M * 2 - 44, characterSpacing: 1.3 });
@@ -826,24 +844,12 @@ function drawClosing(doc, data) {
         doc.fillColor('#D8CBBB').font('Helvetica-Bold').fontSize(6.5).text(String(tier.label || '').toUpperCase(), x, y + 48, { width: colW - 24, characterSpacing: 1 });
         doc.fillColor(COLORS.terra).font('Times-Roman').fontSize(tiers.length > 3 ? 20 : 25).text(`${currency} ${fmtMoney(Number(tier.price))}`, x, y + 62, { width: colW - 20 });
       });
-    } else if (airfare) {
-      const priceColumns = [
-        [T.programPerPerson, price],
-        [T.flightsPerPerson, airfare],
-        [T.totalEstimated, total]
-      ];
-      priceColumns.forEach(([label, value], index) => {
-        const x = M + 20 + index * 165;
-        doc.fillColor('#D8CBBB').font('Helvetica-Bold').fontSize(6.5).text(label, x, y + 16, { width: 150, characterSpacing: 1 });
-        doc.fillColor(index === 2 ? COLORS.white : COLORS.terra).font('Times-Roman').fontSize(index === 2 ? 25 : 23).text(`${currency} ${fmtMoney(value)}`, x, y + 34, { width: 150 });
-      });
-      if (data.pricing?.fareNotice) doc.fillColor('#D8CBBB').font('Helvetica').fontSize(7.3).text(data.pricing.fareNotice, M + 20, y + 69, { width: W - M * 2 - 40, height: 16, align: 'center', ellipsis: true });
     } else {
       doc.fillColor('#D8CBBB').font('Helvetica-Bold').fontSize(8.6).text(data.pricing?.priceLabel || T.priceDoubleRoom, M + 22, y + 22, { width: W - M * 2 - 44, characterSpacing: 1.3 });
       doc.fillColor(COLORS.terra).font('Times-Roman').fontSize(44).text(`${currency} ${fmtMoney(price)}`, M + 22, y + 42, { width: 300 });
       if (data.pricing.deposit) doc.fillColor(COLORS.white).font('Helvetica').fontSize(10).text(`${T.reserveWith} ${data.pricing.deposit}`, 320, y + 62, { width: 220, align: 'right' });
     }
-    y += airfare && !hasTiers ? 120 : 132;
+    y += 132;
   }
   const includes = splitLines(data.details?.includes);
   const excludes = splitLines(data.details?.excludes);
@@ -856,7 +862,7 @@ function drawClosing(doc, data) {
     doc.fillColor(COLORS.soft).font('Helvetica').fontSize(8.8).text(data.details.requirements, M, y, { width: W - M * 2, lineGap: 3 });
     y = doc.y + 18;
   }
-  const paymentPlan = data.pricing?.paymentPlan || [];
+  const paymentPlan = ownPricePage ? [] : data.pricing?.paymentPlan || [];
   if (paymentPlan.length) {
     if (y >= 560) y = Math.max(152, contentPage(doc, T.conditions, T.bookingPayments));
     y = drawPaymentPlan(doc, T, paymentPlan, M, y, W - M * 2);
@@ -869,6 +875,7 @@ function drawClosing(doc, data) {
     y = drawOptionalActivities(doc, T, optionalActivities, M, y, W - M * 2, data.pricing?.optionalActivitiesNote);
     y += 22;
   }
+  if (ownPricePage) return;
   const linkOpts = { link: 'https://altamiratravel.com/terminos', underline: true };
   let linkPlaced = false;
   if (data.pricing?.terms) {
@@ -886,6 +893,101 @@ function drawClosing(doc, data) {
     if (y > 738) y = Math.max(152, contentPage(doc, T.conditions, T.bookingPayments));
     doc.fillColor(COLORS.terraDeep).font('Helvetica-Bold').fontSize(9).text(T.fullTerms, M, Math.min(Math.max(y, 690), 738), linkOpts);
   }
+}
+
+// Price table, payment schedule and airfare notice for quotes where flights are priced separately.
+// A payment label may carry a detail line after " · " (e.g. "Depósito + vuelos · $1,000 + $1,411.28").
+function drawInvestmentPage(doc, data, price, airfare) {
+  const T = doc.T;
+  const currency = data.pricing?.currency || 'USD';
+  const money = (n) => `${currency} ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const CW = W - M * 2;
+  let y = Math.max(152, contentPage(doc, T.proposalDetails, T.priceAndPayment));
+
+  const airlines = [...new Set((data.flights || []).map((f) => String(f.airline || '').trim()).filter(Boolean))].join(', ');
+  const rows = [];
+  if (price) rows.push([T.rowProgram, data.pricing?.priceLabel || T.programDetail, price]);
+  rows.push([`${T.rowFlights} *`, airlines, airfare]);
+  const totalH = 52;
+  const rowH = 48;
+  const tableTop = y;
+  rows.forEach(([label, detail, value], index) => {
+    doc.fillColor(index % 2 ? COLORS.paper : COLORS.cream).rect(M, y, CW, rowH).fill();
+    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(12).text(label, M + 18, y + (detail ? 11 : 18), { width: 300 });
+    if (detail) doc.fillColor(COLORS.soft).font('Helvetica').fontSize(9).text(detail, M + 18, y + 29, { width: 300, height: 11, ellipsis: true });
+    doc.fillColor(COLORS.ink).font('Times-Roman').fontSize(20).text(money(value), M + 320, y + 15, { width: CW - 338, align: 'right' });
+    y += rowH;
+  });
+  doc.fillColor(COLORS.ink).rect(M, y, CW, totalH).fill();
+  doc.fillColor(COLORS.white).font('Helvetica-Bold').fontSize(12).text(T.totalPerPerson, M + 18, y + 20, { characterSpacing: 1 });
+  doc.fillColor(COLORS.white).font('Times-Bold').fontSize(26).text(money(price + airfare), M + 260, y + 13, { width: CW - 278, align: 'right' });
+  y += totalH;
+  doc.strokeColor(COLORS.ink).lineWidth(1).rect(M, tableTop, CW, y - tableTop).stroke();
+  y += 24;
+
+  const payments = data.pricing?.paymentPlan || [];
+  if (payments.length) {
+    sectionLabel(doc, T.paymentPlan, y);
+    y += 18;
+    const amountW = 170;
+    const header = () => {
+      doc.fillColor(COLORS.ink).rect(M, y, CW, 22).fill();
+      doc.fillColor(COLORS.white).font('Helvetica-Bold').fontSize(8);
+      doc.text(T.colConcept, M + 18, y + 8, { characterSpacing: 1 });
+      doc.text(T.colDue, M + 215, y + 8, { characterSpacing: 1 });
+      doc.text(T.colAmount, M + CW - 18 - amountW, y + 8, { width: amountW, align: 'right' });
+      y += 22;
+    };
+    header();
+    // Long schedules use tighter rows so the airfare notice stays on the same page.
+    const pad = payments.length > 4 ? 9 : 13;
+    payments.forEach((item, index) => {
+      const [label, ...rest] = String(item.label || '').split(' · ');
+      const detail = rest.join(' · ');
+      // Long amounts ("$1,000 + $1,355 (vuelos) = $2,355") shrink a little, then wrap; the row grows with them.
+      const amount = String(item.amount || '');
+      doc.font('Helvetica-Bold');
+      let size = 12;
+      while (size > 9.5 && amount.split('\n').some((line) => doc.fontSize(size).widthOfString(line) > amountW)) size -= 0.5;
+      const amountH = doc.fontSize(size).heightOfString(amount, { width: amountW, lineGap: 3 });
+      doc.font('Helvetica').fontSize(10);
+      const dueH = doc.heightOfString(item.due || '', { width: 105 });
+      const h = Math.max(detail ? 44 : pad * 2 + 10, amountH + pad * 2 - 2, dueH + pad * 2 - 2);
+      if (y + h > 735) { y = Math.max(152, contentPage(doc, T.conditions, T.bookingPayments)); header(); }
+      doc.fillColor(index % 2 ? COLORS.paper : COLORS.cream).rect(M, y, CW, h).fill();
+      doc.strokeColor(COLORS.line).lineWidth(.8).moveTo(M, y + h).lineTo(M + CW, y + h).stroke();
+      doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11).text(label, M + 18, y + (detail ? 10 : pad), { width: 190, height: 14, ellipsis: true });
+      if (detail) doc.fillColor(COLORS.soft).font('Helvetica').fontSize(8.8).text(detail, M + 18, y + 27, { width: 190, height: 11, ellipsis: true });
+      doc.fillColor(COLORS.ink).font('Helvetica').fontSize(10).text(item.due || '', M + 215, y + pad, { width: 105 });
+      doc.fillColor(COLORS.terraDeep).font('Helvetica-Bold').fontSize(size).text(amount, M + CW - 18 - amountW, y + pad, { width: amountW, align: 'right', lineGap: 3 });
+      y += h;
+    });
+    y += 22;
+  }
+
+  // Airfare notice: always printed whenever flights are quoted.
+  const quoted = data.pricing?.fareNotice || '';
+  const noticeW = CW - 40;
+  doc.font('Helvetica').fontSize(10.5);
+  const bodyH = doc.heightOfString(`* ${T.flightNotice}`, { width: noticeW, lineGap: 3 });
+  const noticeH = 34 + bodyH + (quoted ? 20 : 0) + 14;
+  if (y + noticeH > 735) y = Math.max(152, contentPage(doc, T.conditions, T.bookingPayments));
+  doc.fillColor(COLORS.cream).roundedRect(M, y, CW, noticeH, 6).fill();
+  doc.strokeColor(COLORS.terra).lineWidth(1.4).roundedRect(M, y, CW, noticeH, 6).stroke();
+  doc.fillColor(COLORS.terraDeep).font('Helvetica-Bold').fontSize(9).text(T.flightNoticeTitle, M + 20, y + 15, { characterSpacing: 1.1 });
+  doc.fillColor(COLORS.ink).font('Helvetica').fontSize(10.5).text(`* ${T.flightNotice}`, M + 20, y + 34, { width: noticeW, lineGap: 3 });
+  if (quoted) doc.fillColor(COLORS.soft).font('Helvetica-Oblique').fontSize(9).text(quoted, M + 20, y + 40 + bodyH, { width: noticeW, height: 12, ellipsis: true });
+  y += noticeH + 20;
+
+  const linkOpts = { link: 'https://altamiratravel.com/terminos', underline: true };
+  // The airfare notice is already boxed above, so a copy of it typed into the terms is not repeated.
+  const terms = String(data.pricing?.terms || '').split('\n').filter((line) => !/lo único condicional|only conditional item/i.test(line)).join('\n').trim();
+  if (terms) {
+    if (y >= 660) y = Math.max(152, contentPage(doc, T.conditions, T.bookingPayments));
+    sectionLabel(doc, T.paymentConditions, y);
+  } else if (y > 738) y = Math.max(152, contentPage(doc, T.conditions, T.bookingPayments));
+  doc.fillColor(COLORS.terraDeep).font('Helvetica-Bold').fontSize(8).text(T.fullTerms, M, y, { ...linkOpts, width: CW, align: 'right' });
+  if (terms) drawTermsText(doc, terms, M, y + 20, CW);
 }
 
 // Renders free-form paragraph text (pricing.terms) line by line, bolding and
